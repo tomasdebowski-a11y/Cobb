@@ -311,7 +311,7 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
   <div class="mtop" id="mTop">
     <div class="stepcard glass">
       <div class="stepnum" id="sNum">1/4</div>
-      <div class="steptxt"><b id="sName"></b><span id="sSub"></span><div class="seg" id="seg" role="group" aria-label="Body křivky, ťuknutím opravíte"></div></div>
+      <div class="steptxt"><b id="sName"></b><span id="sSub"></span><div class="seg" id="seg" role="group" aria-hidden="true" hidden></div></div>
       <button class="cpill" id="cPill" aria-label="Přepnout křivku">Křivka 1</button>
     </div>
     <button class="gbtn glass" id="mClose" aria-label="Zavřít měření"><svg class="i" viewBox="0 0 24 24" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -334,7 +334,7 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
     </div>
     <div class="actrow">
       <button class="gbtn glass" id="mRes" aria-label="Výsledek" style="width:52px;height:52px"><svg class="i" viewBox="0 0 24 24"><path d="M5 19V11M10 19V5M15 19v-6M20 19V8"/></svg></button>
-      <button class="okb" id="mOk"><svg class="i" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="mOkT">Umístit bod 1</span></button>
+      <button class="okb" id="mOk"><svg class="i" viewBox="0 0 24 24" stroke-width="2.2"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="mOkT">Výsledek</span></button>
       <div class="mhint glass" id="mHint" hidden></div>
     </div>
   </div>
@@ -433,7 +433,7 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
 <script>
 (function(){
 "use strict";
-var VER="Verze 13 (14. 11. 2026)";
+var VER="Verze 14 (3. 12. 2026)";
 var $=function(id){return document.getElementById(id)};
 var TEST=/[?&]test\b/.test(location.search);
 var MOUSE=window.matchMedia&&matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -511,8 +511,8 @@ $("homeMenu").onclick=function(){openMenu("Menu",[
 ])};
 function openMenu(title,items,extra){$("menuT").textContent=title;var b=$("menuBody");b.textContent="";items.forEach(function(it){b.appendChild(el("button",{cls:"mitem",onclick:function(){closeSheet("menuSheet");it[2]()}},it[0],el("small",{text:it[1]})))});if(extra)b.appendChild(extra);openSheet("menuSheet")}
 function openHelp(){var b=el("div",{style:"display:flex;flex-direction:column;gap:10px"},
-  el("p",{cls:"fine",text:"Nahrajte RTG snímek páteře (JPG nebo PNG). Snímek se posouvá a přibližuje dvěma prsty, zaměřovač zůstává uprostřed. Na každou křivku umístíte čtyři body: levý a pravý okraj horní krycí ploténky nejvíce nakloněného obratle nad vrcholem a levý a pravý okraj dolní krycí ploténky nejvíce nakloněného obratle pod vrcholem."}),
-  el("p",{cls:"fine",text:"Na počítači body klikáte přímo do snímku a táhnete myší. Šipky posunou vybraný bod o jeden pixel obrazovky, Z vrátí poslední krok."}),
+  el("p",{cls:"fine",text:"Nahrajte RTG snímek páteře (JPG nebo PNG). Po nahrání se objeví dvě přímky. Konce horní přímky přetáhněte na horní krycí ploténku nejvíce nakloněného obratle nad vrcholem křivky, konce dolní přímky na dolní krycí ploténku nejvíce nakloněného obratle pod vrcholem. Celou přímku posunete tažením za čtvereček uprostřed. Při tažení ukazuje lupa zvětšené okolí bodu. Snímek posunete tažením mimo přímky, přiblížíte dvěma prsty."}),
+  el("p",{cls:"fine",text:"Na počítači body táhnete myší, kolečko přibližuje. Šipky posunou naposledy tažený bod o jeden pixel obrazovky, Z vrátí poslední krok."}),
   el("p",{cls:"fine",text:"Pásma podle SOSORT 2016: do 20° nízký stupeň, 21–35° střední, 36–40° střední až těžký, 41–50° těžký, 51–55° těžký až velmi těžký, od 56° velmi těžký. Pod 10° se křivka za skoliózu nepovažuje."}),
   el("p",{cls:"fine",text:"Chyba měření Cobbova úhlu je přibližně ±5°. Změny menší než 5° aplikace označuje jako v mezích chyby měření."}),
   el("p",{cls:"fine",text:"Kartotéka je uložená jen v tomto zařízení a prohlížeči. Pravidelně ukládejte zálohu (Menu › Záloha kartotéky). Na iPhonu aplikaci otevírejte z ikony na ploše."}),
@@ -658,16 +658,22 @@ function openMeasure(m){say("Otevírám měření…",true);blobToImage(m.img).t
 var ST={img:null,iw:0,ih:0,v:{s:1,x:0,y:0},W:0,H:0,dpr:1,curves:[],ac:0,edit:-1,sel:-1,adj:{br:100,ct:100,inv:false},ctx:null,dirty:false,blob:null,thumb:null};
 var cvI=$("cvI"),cvO=$("cvO"),ci=cvI.getContext("2d"),co=cvO.getContext("2d"),lp=$("loupe"),lx=lp.getContext("2d");
 function newCurve(){var used=ST.curves.map(function(c){return c.region}),r=REG_ORDER.filter(function(x){return used.indexOf(x)<0})[0]||"h";return{region:r,p:[],ev:["",""]}}
+function seedCurve(c,n){var a=area(),ctr=toI({x:ST.W/2,y:(a.t+a.b)/2}),vw=ST.W/ST.v.s,vh=(a.b-a.t)/ST.v.s;
+  var hl=Math.min(vw*0.2,ST.iw*0.22),gap=Math.min(vh*0.17,ST.ih*0.2),t=Math.tan(8*Math.PI/180)*hl,oy=(n||0)*gap*0.55,ox=(n||0)*hl*0.3;
+  var cx=Math.min(Math.max(ctr.x+ox,hl),ST.iw-hl),cy=Math.min(Math.max(ctr.y+oy,gap),ST.ih-gap);
+  c.p=[{x:cx-hl,y:cy-gap+t},{x:cx+hl,y:cy-gap-t},{x:cx-hl,y:cy+gap-t},{x:cx+hl,y:cy+gap+t}]}
+function seedAll(){ST.curves.forEach(function(c,k){if(c.p.length<4)seedCurve(c,k)})}
+var HIST=[];function snap(){HIST.push(JSON.stringify(ST.curves));if(HIST.length>40)HIST.shift()}
 function startMeasure(o){
   ST.img=o.canvas;ST.iw=o.canvas.width;ST.ih=o.canvas.height;ST.blob=o.blob;ST.thumb=o.thumb;ST.ctx=o.ctx;ST.curves=[];ST.curves=o.curves&&o.curves.length?o.curves:[newCurve()];
   ST.ac=0;for(var i=0;i<ST.curves.length;i++)if(ST.curves[i].p.length<4){ST.ac=i;break}
   ST.edit=-1;ST.sel=-1;ST.dirty=false;ST.adj=Object.assign({br:100,ct:100,inv:false},o.adj||{});
   $("aBr").value=ST.adj.br;$("aCt").value=ST.adj.ct;$("aInv").checked=!!ST.adj.inv;applyAdj();$("adjPop").hidden=true;$("tAdj").setAttribute("aria-pressed","false");
-  show("meas");requestAnimationFrame(function(){resize();fit();renderStep();if(o.ctx&&o.ctx.measure)openResult()});
+  HIST=[];show("meas");requestAnimationFrame(function(){resize();fit();seedAll();renderStep();if(o.ctx&&o.ctx.measure)openResult();else say("Konce přímek přetáhněte na krycí ploténky. Celou přímku posunete za čtvereček uprostřed.")});
 }
-function replaceImage(f){decodeFile(f).then(function(img){var c=normalize(img);return canvasBlob(c,"image/jpeg",0.9).then(function(b){ST.img=c;ST.iw=c.width;ST.ih=c.height;ST.blob=b;ST.thumb=thumbOf(c);ST.curves=[];ST.curves=[newCurve()];ST.ac=0;ST.edit=-1;ST.sel=-1;ST.dirty=true;if(ST.ctx)ST.ctx.measure=ST.ctx.measure?Object.assign({},ST.ctx.measure,{img:b,thumb:ST.thumb,newImg:true}):null;resize();fit();renderStep()})}).catch(function(m){say(typeof m==="string"?m:"Snímek se nepodařilo otevřít.")})}
+function replaceImage(f){decodeFile(f).then(function(img){var c=normalize(img);return canvasBlob(c,"image/jpeg",0.9).then(function(b){ST.img=c;ST.iw=c.width;ST.ih=c.height;ST.blob=b;ST.thumb=thumbOf(c);ST.curves=[];ST.curves=[newCurve()];ST.ac=0;ST.edit=-1;ST.sel=-1;ST.dirty=true;HIST=[];if(ST.ctx)ST.ctx.measure=ST.ctx.measure?Object.assign({},ST.ctx.measure,{img:b,thumb:ST.thumb,newImg:true}):null;resize();fit();seedAll();renderStep()})}).catch(function(m){say(typeof m==="string"?m:"Snímek se nepodařilo otevřít.")})}
 function cur(){return ST.curves[ST.ac]}
-function nextIdx(){var c=cur();if(!c)return-1;if(ST.edit>=0)return ST.edit;return c.p.length<4?c.p.length:-1}
+function nextIdx(){return -1}
 function toS(p){return{x:p.x*ST.v.s+ST.v.x,y:p.y*ST.v.s+ST.v.y}}
 function toI(p){return{x:(p.x-ST.v.x)/ST.v.s,y:(p.y-ST.v.y)/ST.v.s}}
 function area(){var t=$("mTop").getBoundingClientRect().bottom,b=$("mBot").getBoundingClientRect().top;if(!(b>t+60)){t=0;b=ST.H}return{t:t,b:b}}
@@ -689,15 +695,16 @@ function drawOv(){
     if(act&&touchAim){if(ST.edit>=0)q[ST.edit]=A}
     co.globalAlpha=act?1:.75;
     [0,2].forEach(function(j){var a=q[j],b=q[j+1];if(a&&b)seg(co,a,b,col,act?2.4:1.8);else if(act&&touchAim&&a&&!b&&ST.edit<0){co.setLineDash([4,4]);co.beginPath();co.moveTo(a.x,a.y);co.lineTo(A.x,A.y);sb(co,"#3dff6e",1.4);co.setLineDash([])}});
-    q.forEach(function(p,i){if(act&&touchAim&&ST.edit===i)return;co.beginPath();co.arc(p.x,p.y,act&&ST.sel===i?8:6,0,Math.PI*2);co.fillStyle="rgba(5,7,11,.55)";co.fill();sb(co,col,2);
+    q.forEach(function(p,i){if(act&&touchAim&&ST.edit===i)return;co.beginPath();co.arc(p.x,p.y,act&&ST.sel===i?9:7,0,Math.PI*2);co.fillStyle="rgba(5,7,11,.45)";co.fill();sb(co,col,2);co.beginPath();co.arc(p.x,p.y,1.6,0,Math.PI*2);co.fillStyle=col;co.fill();
       co.font="600 11px 'IBM Plex Mono', monospace";co.textBaseline="middle";co.lineWidth=3;co.strokeStyle="rgba(0,0,0,.75)";var tx=p.x+(i%2?10:-18),ty=p.y-12;co.strokeText(String(i+1),tx,ty);co.fillStyle=col;co.fillText(String(i+1),tx,ty)});
+    [0,2].forEach(function(j){var a=q[j],b=q[j+1];if(!a||!b)return;var mx=(a.x+b.x)/2,my=(a.y+b.y)/2,h=act?6:4.5;co.beginPath();co.rect(mx-h,my-h,h*2,h*2);co.fillStyle=col;co.fill();co.lineWidth=1.5;co.strokeStyle="rgba(0,0,0,.75)";co.stroke()});
     if(c.p.length===4){var r=calc(c.p).cobb,txt=fmt(r)+"°";co.font="700 15px 'IBM Plex Mono', monospace";var tw=co.measureText(txt).width+16,lx=Math.max(q[0].x,q[1].x,q[2].x,q[3].x)+16,ly=(q[0].y+q[1].y+q[2].y+q[3].y)/4;lx=Math.min(Math.max(6,lx),ST.W-tw-6);ly=Math.min(Math.max(18,ly),ST.H-18);co.fillStyle="rgba(5,8,12,.85)";co.beginPath();if(co.roundRect)co.roundRect(lx,ly-14,tw,28,6);else co.rect(lx,ly-14,tw,28);co.fill();co.lineWidth=1.5;co.strokeStyle=col;co.stroke();co.fillStyle="#fff";co.textBaseline="middle";co.fillText(txt,lx+8,ly+1)}
     co.globalAlpha=1;
   });
   if(touchAim){co.beginPath();co.arc(A.x,A.y,15,0,Math.PI*2);co.moveTo(A.x,A.y-30);co.lineTo(A.x,A.y-8);co.moveTo(A.x,A.y+8);co.lineTo(A.x,A.y+30);co.moveTo(A.x-30,A.y);co.lineTo(A.x-8,A.y);co.moveTo(A.x+8,A.y);co.lineTo(A.x+30,A.y);sb(co,"#3dff6e",1.8);co.beginPath();co.arc(A.x,A.y,1.4,0,Math.PI*2);co.fillStyle="#3dff6e";co.fill()}
   updChip();
 }
-function updChip(){var c=cur(),ch=$("aChip");if(!c){ch.hidden=true;return}var p=livePts();if(p&&p.length===4){var a=calc(p).cobb,live=!MOUSE&&nextIdx()>=0;ch.textContent=(live?"≈ ":"")+fmt(a)+"°"+(live?" · náhled":"");ch.style.color=live?"#3dff6e":REG[c.region].c;ch.hidden=false}else ch.hidden=true}
+function updChip(){var c=cur(),ch=$("aChip");ch.hidden=true;return;if(!c){ch.hidden=true;return}var p=livePts();if(p&&p.length===4){var a=calc(p).cobb,live=!MOUSE&&nextIdx()>=0;ch.textContent=(live?"≈ ":"")+fmt(a)+"°"+(live?" · náhled":"");ch.style.color=live?"#3dff6e":REG[c.region].c;ch.hidden=false}else ch.hidden=true}
 function showLoupe(ip,sp){var R=132,zs=Math.max(ST.v.s*3,1.5),half=R/zs;lp.style.left=sp.x<ST.W/2&&sp.y<300?"auto":"12px";lp.style.right=sp.x<ST.W/2&&sp.y<300?"12px":"auto";lp.hidden=false;
   lx.setTransform(1,0,0,1,0,0);lx.fillStyle="#000";lx.fillRect(0,0,264,264);var sx=ip.x-half,sy=ip.y-half,sw=half*2;var cx=Math.max(0,sx),cy=Math.max(0,sy),cx2=Math.min(ST.iw,sx+sw),cy2=Math.min(ST.ih,sy+sw);
   if(cx2>cx&&cy2>cy){var k=264/sw;lx.filter=adjFilter(ST.adj);lx.imageSmoothingQuality="high";lx.drawImage(ST.img,cx,cy,cx2-cx,cy2-cy,(cx-sx)*k,(cy-sy)*k,(cx2-cx)*k,(cy2-cy)*k);lx.filter="none"}
@@ -706,8 +713,8 @@ function showLoupe(ip,sp){var R=132,zs=Math.max(ST.v.s*3,1.5),half=R/zs;lp.style
 function hideLoupe(){lp.hidden=true}
 function renderStep(){
   var c=cur();if(!c)return;var i=nextIdx(),done=i<0,n=ST.ac+1,col=REG[c.region].c,sn=$("sNum");
-  sn.className="stepnum"+(done?" done":ST.edit>=0?" edit":"");sn.textContent=done?"✓":(i+1)+"/4";
-  if(done){var a=calc(c.p).cobb;$("sName").textContent="Křivka "+n+" · "+fmt(a)+"°";$("sSub").textContent=band(a)}
+  sn.className="stepnum";sn.textContent=String(n);sn.style.borderColor=col;sn.style.color=col;sn.style.background="transparent";
+  if(done){var a=calc(c.p).cobb;$("sName").textContent="Křivka "+n+" · "+fmt(a)+"°";$("sSub").textContent=band(a)+" · táhněte konce přímek"}
   else{$("sName").textContent=(ST.edit>=0?"Oprava · ":"")+STEP[i];$("sSub").textContent="Křivka "+n+" · "+(i<2?"horní":"dolní")+" koncový obratel"}
   var sg=$("seg");sg.textContent="";for(var k=0;k<4;k++){(function(k){var b=el("button",{"aria-label":"Bod "+(k+1)+(k<c.p.length?", opravit":""),onclick:function(){chipTap(k)}},el("i"));b.className=ST.edit===k?"e":k<c.p.length?"d":(k===i?"c":"");sg.appendChild(b)})(k)}
   var cp=$("cPill");cp.textContent="Křivka "+n+(ST.curves.length>1?" ▾":"");cp.style.color=col;cp.disabled=ST.curves.length<2;
@@ -715,8 +722,8 @@ function renderStep(){
   if(MOUSE){if(done){ok.hidden=false;hint.hidden=true;$("mOkT").textContent="Výsledek"}else{ok.hidden=true;hint.hidden=false;hint.textContent="Klikněte do snímku: "+STEP[i].toLowerCase()}}
   else{ok.hidden=false;hint.hidden=true;$("mOkT").textContent=done?"Výsledek":ST.edit>=0?"Přesunout bod "+(i+1):"Umístit bod "+(i+1)}
   ok.querySelector("svg").style.display=done?"none":"";
-  $("tUndo").disabled=!(ST.edit>=0||c.p.length||ST.curves.length>1);
-  $("tAdd").disabled=!(ST.curves.length<3&&ST.curves.every(function(x){return x.p.length===4}));
+  $("tUndo").disabled=!(HIST.length||ST.curves.length>1);
+  $("tAdd").disabled=!(ST.curves.length<3);
   $("mRes").disabled=!ST.curves.some(function(x){return x.p.length===4});
   drawOv();
 }
@@ -727,9 +734,9 @@ $("mOk").onclick=function(){if(nextIdx()>=0&&!MOUSE)place(toI(aim()));else openR
 $("mRes").onclick=function(){openResult()};
 $("cPill").onclick=function(){if(ST.curves.length<2)return;ST.edit=-1;ST.sel=-1;ST.ac=(ST.ac+1)%ST.curves.length;renderStep()};
 $("tUndo").onclick=undo;
-function undo(){var c=cur();if(ST.edit>=0){ST.edit=-1}else if(c.p.length){c.p.pop();ST.sel=-1;ST.dirty=true}else if(ST.curves.length>1){ST.curves.splice(ST.ac,1);ST.ac=ST.curves.length-1;ST.dirty=true}renderStep()}
+function undo(){if(HIST.length){ST.curves=JSON.parse(HIST.pop());if(ST.ac>=ST.curves.length)ST.ac=ST.curves.length-1;ST.dirty=true}else if(ST.curves.length>1){ST.curves.splice(ST.ac,1);ST.ac=ST.curves.length-1;ST.dirty=true}ST.sel=-1;renderStep()}
 $("tFit").onclick=fit;
-$("tAdd").onclick=function(){if($("tAdd").disabled)return;ST.curves.push(newCurve());ST.ac=ST.curves.length-1;ST.edit=-1;ST.sel=-1;renderStep();say("Křivka "+(ST.ac+1)+": začněte horní ploténkou.")};
+$("tAdd").onclick=function(){if($("tAdd").disabled)return;snap();var c=newCurve();ST.curves.push(c);ST.ac=ST.curves.length-1;seedCurve(c,ST.ac);ST.edit=-1;ST.sel=-1;ST.dirty=true;renderStep();say("Křivka "+(ST.ac+1)+": přetáhněte přímky na krycí ploténky.")};
 $("tImg").onclick=function(){var f=$("fImg");pendingReplace=true;try{f.value=""}catch(e){}f.click()};
 $("tAdj").onclick=function(){var p=$("adjPop");p.hidden=!p.hidden;$("tAdj").setAttribute("aria-pressed",String(!p.hidden))};
 function applyAdj(){ST.adj={br:+$("aBr").value,ct:+$("aCt").value,inv:$("aInv").checked};cvI.style.filter=adjFilter(ST.adj)==="none"?"":adjFilter(ST.adj)}
@@ -741,21 +748,25 @@ function leaveMeasure(){hideLoupe();ST.img=null;var b=ST.ctx&&ST.ctx.back;if(b==
 /* ovládání prstem a myší */
 var ptr=new Map(),drag=null,pinch=null,down=null;
 function pos(e){var r=cvO.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-function hitPt(sp){var best=null,bd=12;ST.curves.forEach(function(c,k){c.p.forEach(function(p,i){var q=toS(p),d=Math.hypot(q.x-sp.x,q.y-sp.y);if(d<bd||(d===bd&&k===ST.ac)){bd=d;best={c:k,i:i,ox:q.x-sp.x,oy:q.y-sp.y}}})});return best}
+function hitLine(sp,touch){var lr=touch?18:9,best=null,bd=lr;ST.curves.forEach(function(c,k){if(c.p.length<4)return;[0,2].forEach(function(j){var a=toS(c.p[j]),b=toS(c.p[j+1]),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},d=Math.min(segDist(sp,a,b),Math.hypot(m.x-sp.x,m.y-sp.y)*0.7);if(d<bd||(d===bd&&k===ST.ac)){bd=d;best={c:k,i:j}}})});return best}
+function hitPt(sp,touch){var best=null,bd=touch?28:13;ST.curves.forEach(function(c,k){c.p.forEach(function(p,i){var q=toS(p),d=Math.hypot(q.x-sp.x,q.y-sp.y);if(d<bd||(d===bd&&k===ST.ac)){bd=d;best={c:k,i:i,ox:q.x-sp.x,oy:q.y-sp.y}}})});return best}
 cvO.addEventListener("pointerdown",function(e){if(!ST.img)return;$("adjPop").hidden=true;$("tAdj").setAttribute("aria-pressed","false");try{cvO.setPointerCapture(e.pointerId)}catch(_){}
   var sp=pos(e);ptr.set(e.pointerId,sp);
   if(ptr.size===2){var a=Array.from(ptr.values());pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2,v:{s:ST.v.s,x:ST.v.x,y:ST.v.y}};drag=null;hideLoupe();return}
   down={x:sp.x,y:sp.y,moved:false,mouse:e.pointerType==="mouse"};
-  if(MOUSE&&e.pointerType==="mouse"){var h=hitPt(sp);if(h){ST.ac=h.c;ST.sel=h.i;ST.edit=-1;drag={type:"pt",c:h.c,i:h.i,ox:h.ox,oy:h.oy};renderStep();return}}
+  var touch=e.pointerType!=="mouse",h=hitPt(sp,touch);
+  if(h){snap();ST.ac=h.c;ST.sel=h.i;ST.edit=-1;drag={type:"pt",c:h.c,i:h.i,ox:h.ox,oy:h.oy};renderStep();showLoupe(ST.curves[h.c].p[h.i],sp);return}
+  var hl=hitLine(sp,touch);if(hl){snap();ST.ac=hl.c;ST.sel=-1;ST.edit=-1;drag={type:"ln",c:hl.c,i:hl.i,last:toI(sp)};renderStep();return}
   drag={type:"pan",sx:sp.x,sy:sp.y,vx:ST.v.x,vy:ST.v.y};
 });
 cvO.addEventListener("pointermove",function(e){if(!ptr.has(e.pointerId))return;var sp=pos(e);ptr.set(e.pointerId,sp);
   if(pinch&&ptr.size>=2){var a=Array.from(ptr.values()),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,mx=(a[0].x+a[1].x)/2,my=(a[0].y+a[1].y)/2,s=clampS(pinch.v.s*d/pinch.d),k=s/pinch.v.s;ST.v={s:s,x:mx-(pinch.mx-pinch.v.x)*k,y:my-(pinch.my-pinch.v.y)*k};draw();return}
   if(!drag)return;if(down&&Math.hypot(sp.x-down.x,sp.y-down.y)>4)down.moved=true;
-  if(drag.type==="pan"){if(!down.moved)return;ST.v.x=drag.vx+sp.x-drag.sx;ST.v.y=drag.vy+sp.y-drag.sy;draw();if(!MOUSE&&nextIdx()>=0){var A=aim();showLoupe(toI(A),A)}}
+  if(drag.type==="pan"){if(!down.moved)return;ST.v.x=drag.vx+sp.x-drag.sx;ST.v.y=drag.vy+sp.y-drag.sy;draw()}
+  else if(drag.type==="ln"){var c2=ST.curves[drag.c],ip=toI(sp),dx=ip.x-drag.last.x,dy=ip.y-drag.last.y;drag.last=ip;[drag.i,drag.i+1].forEach(function(j){c2.p[j]={x:c2.p[j].x+dx,y:c2.p[j].y+dy}});ST.dirty=true;drawOv();renderStepLight()}
   else{var c=ST.curves[drag.c];c.p[drag.i]=toI({x:sp.x+drag.ox,y:sp.y+drag.oy});ST.dirty=true;showLoupe(c.p[drag.i],sp);drawOv();renderStepLight()}
 });
-function renderStepLight(){var c=cur();if(c&&c.p.length===4&&ST.edit<0){var a=calc(c.p).cobb;$("sName").textContent="Křivka "+(ST.ac+1)+" · "+fmt(a)+"°";$("sSub").textContent=band(a)}}
+function renderStepLight(){var c=cur();if(c&&c.p.length===4){var a=calc(c.p).cobb;$("sName").textContent="Křivka "+(ST.ac+1)+" · "+fmt(a)+"°";$("sSub").textContent=band(a)+" · táhněte konce přímek"}}
 function pend(e){var sp=pos(e);ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
   if(ptr.size===0){if(drag&&drag.type==="pan"&&down&&!down.moved&&down.mouse&&MOUSE&&nextIdx()>=0)place(toI(sp));drag=null;down=null;hideLoupe();if(ST.img)renderStep()}
   else if(ptr.size===1&&!drag){var q=Array.from(ptr.values())[0];drag={type:"pan",sx:q.x,sy:q.y,vx:ST.v.x,vy:ST.v.y};down={x:q.x,y:q.y,moved:true}}}
@@ -771,7 +782,7 @@ if(window.ResizeObserver)new ResizeObserver(function(){if(curScr==="meas"&&ST.im
 /* ---------- výsledek ---------- */
 function doneCurves(){return ST.curves.filter(function(c){return c.p.length===4})}
 function openResult(){
-  var dc=doneCurves();if(!dc.length){say("Dokončete aspoň jednu křivku – čtyři body.");return}
+  var dc=doneCurves();if(!dc.length){say("Nejdřív přidejte křivku.");return}
   if(ST.curves.length>dc.length)say("Nedokončená křivka se neuloží.");
   var p=ST.ctx&&ST.ctx.patientId?pat(ST.ctx.patientId):null;
   $("resSub").textContent=p?p.name:(dc.length+" "+(dc.length===1?"křivka":"křivky"));
