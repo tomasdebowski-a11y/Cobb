@@ -224,18 +224,18 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
           <g fill="#f5c95c" stroke="#0c1322" stroke-width="3"><circle cx="201" cy="587.5" r="10"/><circle cx="345" cy="602.5" r="10"/></g>
           <g id="hUp">
             <g stroke="#f5c95c" stroke-linecap="round" fill="none">
-              <path d="M14 163.3 L121 134 M245 100 L352 70.7" stroke-width="2.6" stroke-dasharray="8 8" id="hUpExt"/>
-              <path d="M121 134 L245 100" stroke-width="5" id="hUpLn"/>
+              <path d="M17.1 175 L124 132.5 M222 93.5 L328.9 51" stroke-width="2.6" stroke-dasharray="8 8" id="hUpExt"/>
+              <path d="M124 132.5 L222 93.5" stroke-width="5" id="hUpLn"/>
             </g>
             <g id="hAim" stroke="#f5c95c" stroke-width="3" fill="none">
-              <path d="M245 80v10M245 110v10M225 100h10M255 100h10"/>
+              <path d="M222 73.5v10M222 103.5v10M202 93.5h10M232 93.5h10"/>
             </g>
-            <g fill="#f5c95c" stroke="#0c1322" stroke-width="3" id="hUpPts"><circle cx="121" cy="134" r="10"/><circle cx="245" cy="100" r="10"/></g>
+            <g fill="#f5c95c" stroke="#0c1322" stroke-width="3" id="hUpPts"><circle cx="124" cy="132.5" r="10"/><circle cx="222" cy="93.5" r="10"/></g>
           </g>
-          <g fill="none" stroke="#f5c95c" id="hPulse" opacity="0"><circle cx="245" cy="100" r="10" stroke-width="2.5"/></g>
+          <g fill="none" stroke="#f5c95c" id="hPulse" opacity="0"><circle cx="222" cy="93.5" r="10" stroke-width="2.5"/></g>
           <g id="hVal" opacity="0" font-family="IBM Plex Mono, monospace" text-anchor="end">
             <text x="168" y="352" font-size="22" font-weight="600" fill="#9fb8e6" letter-spacing="4">COBB</text>
-            <text x="168" y="404" font-size="54" font-weight="600" fill="#f5c95c" filter="url(#hGlow)" id="hNum">21,3°</text>
+            <text x="168" y="404" font-size="54" font-weight="600" fill="#f5c95c" filter="url(#hGlow)" id="hNum">27,6°</text>
           </g>
         </svg>
       </div>
@@ -447,7 +447,7 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
 <script>
 (function(){
 "use strict";
-var VER="Verze 17 (5. 12. 2026)";
+var VER="Verze 18 (5. 12. 2026)";
 var $=function(id){return document.getElementById(id)};
 var TEST=/[?&]test\b/.test(location.search);
 var MOUSE=window.matchMedia&&matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -518,7 +518,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){var o=[].sl
 var HERO=(function(){
   var up=$("hUp"),ln=$("hUpLn"),ext=$("hUpExt"),aim=$("hAim"),pts=$("hUpPts"),pul=$("hPulse"),val=$("hVal"),num=$("hNum");
   if(!up)return{};
-  var PX=121,PY=134,ANG=21.3,OFF=-5,A1=1.2,A2=2.5,B1=1e9,B2=2e9,END=A2+1.6;
+  var PX=124,PY=132.5,ANG=27.6,OFF=-5,A1=1.2,A2=2.5,B1=1e9,B2=2e9,END=A2+1.6;
   function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
   function rot(t){if(t<A1)return OFF;if(t<A2)return OFF*(1-ease((t-A1)/(A2-A1)));if(t<B1)return 0;return OFF*ease((t-B1)/(B2-B1))}
   function set(t){
