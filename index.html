@@ -215,13 +215,27 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
       <span class="hglow"></span><span class="hring"></span><span class="hdisc"></span>
       <div class="tz">
         <img src="hero.webp" alt="" draggable="false">
-        <svg viewBox="0 0 400 710">
+        <svg viewBox="0 0 400 710" id="hSvg">
+          <defs><filter id="hGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
           <g stroke="#f5c95c" stroke-linecap="round" fill="none">
-            <path d="M14 163.3 L121 134 M245 100 L352 70.7 M88 575.7 L201 587.5 M345 602.5 L398 608" stroke-width="2.6" stroke-dasharray="8 8"/>
-            <path d="M121 134 L245 100 M201 587.5 L345 602.5" stroke-width="5"/>
+            <path d="M88 575.7 L201 587.5 M345 602.5 L398 608" stroke-width="2.6" stroke-dasharray="8 8"/>
+            <path d="M201 587.5 L345 602.5" stroke-width="5"/>
           </g>
-          <g fill="#f5c95c" stroke="#0c1322" stroke-width="3">
-            <circle cx="121" cy="134" r="10"/><circle cx="245" cy="100" r="10"/><circle cx="201" cy="587.5" r="10"/><circle cx="345" cy="602.5" r="10"/>
+          <g fill="#f5c95c" stroke="#0c1322" stroke-width="3"><circle cx="201" cy="587.5" r="10"/><circle cx="345" cy="602.5" r="10"/></g>
+          <g id="hUp">
+            <g stroke="#f5c95c" stroke-linecap="round" fill="none">
+              <path d="M14 163.3 L121 134 M245 100 L352 70.7" stroke-width="2.6" stroke-dasharray="8 8" id="hUpExt"/>
+              <path d="M121 134 L245 100" stroke-width="5" id="hUpLn"/>
+            </g>
+            <g id="hAim" stroke="#f5c95c" stroke-width="3" fill="none">
+              <path d="M121 112v12M121 144v12M99 134h12M131 134h12M245 78v12M245 110v12M223 100h12M255 100h12"/>
+            </g>
+            <g fill="#f5c95c" stroke="#0c1322" stroke-width="3" id="hUpPts"><circle cx="121" cy="134" r="10"/><circle cx="245" cy="100" r="10"/></g>
+          </g>
+          <g fill="none" stroke="#f5c95c" id="hPulse" opacity="0"><circle cx="121" cy="134" r="10" stroke-width="3"/><circle cx="245" cy="100" r="10" stroke-width="3"/></g>
+          <g id="hVal" opacity="0" font-family="IBM Plex Mono, monospace" text-anchor="end">
+            <text x="168" y="352" font-size="22" font-weight="600" fill="#9fb8e6" letter-spacing="4">COBB</text>
+            <text x="168" y="404" font-size="54" font-weight="600" fill="#f5c95c" filter="url(#hGlow)" id="hNum">21,3°</text>
           </g>
         </svg>
       </div>
@@ -433,7 +447,7 @@ body.inmeas .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));backgrou
 <script>
 (function(){
 "use strict";
-var VER="Verze 14 (3. 12. 2026)";
+var VER="Verze 15 (5. 12. 2026)";
 var $=function(id){return document.getElementById(id)};
 var TEST=/[?&]test\b/.test(location.search);
 var MOUSE=window.matchMedia&&matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -500,7 +514,36 @@ document.querySelectorAll(".sheet").forEach(function(sh){sh.addEventListener("cl
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var o=[].slice.call(document.querySelectorAll(".sheet")).filter(function(s){return!s.hidden});if(o.length){o[o.length-1].hidden=true;e.preventDefault()}}});
 
 /* ---------- úvod ---------- */
-function renderHome(){var n=P.patients.length;$("homeCount").textContent=n?(n+" "+(n===1?"pacient":n<5?"pacienti":"pacientů")):"zatím prázdná";$("homeVer").textContent="Cobbův úhel · "+VER}
+/* úvodní obrázek: horní osa „hledá“ krycí ploténku, pak se ukáže úhel */
+var HERO=(function(){
+  var up=$("hUp"),ln=$("hUpLn"),ext=$("hUpExt"),aim=$("hAim"),pts=$("hUpPts"),pul=$("hPulse"),val=$("hVal"),num=$("hNum");
+  if(!up)return{};
+  var CX=183,CY=117,ANG=21.3,T=9.2;
+  var K=[[0,-74,9],[0,-30,-5],[0,20,3.5],[0,-8,-1.6],[0,0,0]],KT=[0.5,1.35,2.15,2.9,3.6];
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  function pose(t){if(t<=KT[0])return K[0];for(var i=1;i<K.length;i++){if(t<=KT[i]){var e=ease((t-KT[i-1])/(KT[i]-KT[i-1])),a=K[i-1],b=K[i];return[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e]}}return K[K.length-1]}
+  function set(t){
+    var p=pose(t),locked=t>=KT[4],lt=t-KT[4];
+    up.setAttribute("transform","translate("+p[0].toFixed(2)+" "+p[1].toFixed(2)+") rotate("+p[2].toFixed(2)+" "+CX+" "+CY+")");
+    var fin=t<0.45?t/0.45:t>8.1?Math.max(0,1-(t-8.1)/0.6):1;
+    up.setAttribute("opacity",fin.toFixed(3));
+    ln.setAttribute("stroke-opacity",locked?"1":".62");ln.setAttribute("stroke-width",locked&&lt<0.5?(5+2*(1-lt/0.5)).toFixed(2):"5");
+    ext.setAttribute("stroke-opacity",locked?"1":".4");
+    aim.setAttribute("opacity",locked?Math.max(0,1-lt/0.35).toFixed(3):"1");
+    pts.setAttribute("opacity",locked?Math.min(1,lt/0.25).toFixed(3):".35");
+    if(locked&&lt<0.9){var q=lt/0.9;pul.setAttribute("opacity",(1-q).toFixed(3));[].forEach.call(pul.children,function(c){c.setAttribute("r",(10+30*ease(q)).toFixed(1))})}else pul.setAttribute("opacity","0");
+    var vt=t-(KT[4]+0.35),vo=vt<0?0:vt<0.6?vt/0.6:t>7.6?Math.max(0,1-(t-7.6)/0.6):1;
+    val.setAttribute("opacity",vo.toFixed(3));
+    var c=vt<0?0:Math.min(1,vt/0.9);num.textContent=fmt(ANG*ease(c))+"°";
+    val.setAttribute("transform","translate(0 "+(vt<0?10:10*(1-Math.min(1,vt/0.6))).toFixed(2)+")");
+  }
+  var t0=null,raf=0,reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(ts){raf=0;if(curScr!=="home"||document.hidden){t0=null;return}if(t0===null)t0=ts-KT[0]*1000;set(((ts-t0)/1000)%T);raf=requestAnimationFrame(frame)}
+  function start(){if(reduced){set(6);return}if(!raf)raf=requestAnimationFrame(frame)}
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&curScr==="home")start()});
+  return{start:start,set:set};
+})();
+function renderHome(){if(HERO.start)setTimeout(HERO.start,0);var n=P.patients.length;$("homeCount").textContent=n?(n+" "+(n===1?"pacient":n<5?"pacienti":"pacientů")):"zatím prázdná";$("homeVer").textContent="Cobbův úhel · "+VER}
 $("homeUpload").onclick=function(){pickImage({patientId:null,back:"home"})};
 $("homeNew").onclick=function(){openPatient(null,"home")};
 $("homeKart").onclick=function(){openKart()};
